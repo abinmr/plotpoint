@@ -1,0 +1,1 @@
+ERR 2026-12-08T13:18:17.329 ?.34       vim_mktempdir:3382: tempdir root has invalid permissions (40777): /tmp/nvim.abin
