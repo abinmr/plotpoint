@@ -1,4 +1,4 @@
-import env from "@/schema/env";
+import env from "@/config/env";
 import mongoose from "mongoose";
 
 async function connectDb() {
@@ -7,6 +7,7 @@ async function connectDb() {
         console.log(`Mongodb successfully connected to ${response.connection.name} DB`);
     } catch (err) {
         console.error(err);
+        process.exit(1);
     }
 }
 
