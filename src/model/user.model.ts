@@ -1,6 +1,11 @@
 import { Schema, model, type HydratedDocument, type InferSchemaType } from "mongoose";
 
 const userSchema = new Schema({
+    pgId: {
+        type: String,
+        required: true,
+        unique: true,
+    },
     username: {
         type: String,
         required: true,
