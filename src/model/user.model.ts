@@ -20,7 +20,7 @@ const userSchema = new Schema({
         type: String,
         required: true,
     },
-});
+}, { timestamps: true });
 
 export type Users = InferSchemaType<typeof userSchema>;
 export type UserDocument = HydratedDocument<Users>;
