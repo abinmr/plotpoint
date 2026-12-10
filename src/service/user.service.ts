@@ -2,9 +2,10 @@ import jwt from "jsonwebtoken";
 import type { Users } from "@/model/user.model";
 import type { IUserRepository } from "@/repository/user.repository";
 import env from "@/config/env";
+import mongoose from "mongoose";
 
 class UserService {
-    constructor(private readonly useRepository: IUserRepository) { }
+    constructor(private readonly useRepository: IUserRepository) {}
 
     public async signup(data: Users) {
         const existingUser = await this.useRepository.findByEmail(data.email);
@@ -13,7 +14,11 @@ class UserService {
         }
 
         const hashedPassword = await Bun.password.hash(data.password);
-        const user = await this.useRepository.create({ ...data, password: hashedPassword });
+        const session = await mongoose.startSession();
+        session.startTransaction();
+        try {
+            const user = await this.useRepository.create({ ...data, password: hashedPassword });
+        } catch (err) {}
 
         return user;
     }

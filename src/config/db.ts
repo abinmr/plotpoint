@@ -1,8 +1,10 @@
 import env from "@/config/env";
 import mongoose from "mongoose";
+import { prisma } from "./prisma";
 
-async function connectDb() {
+async function connectDbs() {
     try {
+        await prisma.$connect();
         const response = await mongoose.connect(env.MONGODB_URI);
         console.log(`Mongodb successfully connected to ${response.connection.name} DB`);
     } catch (err) {
@@ -11,4 +13,4 @@ async function connectDb() {
     }
 }
 
-export default connectDb;
+export default connectDbs;

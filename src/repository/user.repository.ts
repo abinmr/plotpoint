@@ -1,37 +1,148 @@
-import type { Users, UserDocument } from "@/model/user.model";
+import { prisma } from "@/config/prisma";
 import User from "@/model/user.model";
 
-export interface IUserRepository {
-    create(data: Users): Promise<UserDocument>;
-    findById(id: string): Promise<UserDocument | null | undefined>;
-    findByEmail(email: string, includePassword?: boolean): Promise<UserDocument | null | undefined>;
-    update(id: string, data: Partial<Users>): Promise<UserDocument | null>;
-    delete(id: string): Promise<UserDocument | null>;
+export interface UserType {
+    id: string;
+    username: string;
+    email: string;
 }
 
+export interface UserAuthType extends UserType {
+    password: string;
+}
+
+export interface CreateUserInput {
+    username: string;
+    email: string;
+    password: string;
+}
+
+export interface UpdateUserInput {
+    username?: string;
+    email?: string;
+}
+
+export interface IUserRepository {
+    create(data: CreateUserInput): Promise<UserType>;
+    findById(id: string): Promise<UserType | null>;
+    findByEmail(email: string): Promise<UserType | null>;
+    findAuthByEmail(email: string): Promise<UserAuthType | null>;
+    update(id: string, data: UpdateUserInput): Promise<UserType | null>;
+    delete(id: string): Promise<UserType | null>;
+}
+
+const publicUserSelect = {
+    id: true,
+    username: true,
+    email: true,
+} as const;
+
 class UserRepository implements IUserRepository {
-    async create(data: Users): Promise<UserDocument> {
-        return await User.create(data);
-    }
+    public async create(data: CreateUserInput): Promise<UserType> {
+        let mongoCreatedPgId: string | null = null;
 
-    async findById(id: string): Promise<UserDocument | null | undefined> {
-        return User.findById(id);
-    }
+        try {
+            return await prisma.$transaction(async (tx) => {
+                const pgUser = await tx.user.create({
+                    data,
+                    select: publicUserSelect,
+                });
 
-    async findByEmail(email: string, includePassword = false): Promise<UserDocument | null | undefined> {
-        const query = User.findOne({ email: email });
-        if (includePassword) {
-            query.select("+password");
+                await User.create({
+                    pgId: pgUser.id,
+                    username: data.username,
+                    email: data.email,
+                    password: data.password,
+                });
+                mongoCreatedPgId = pgUser.id;
+
+                return pgUser;
+            });
+        } catch (err) {
+            if (mongoCreatedPgId) {
+                await User.findOneAndDelete({ pgId: mongoCreatedPgId }).catch(console.error);
+            }
+            throw err;
         }
-        return await query;
     }
 
-    async update(id: string, data: Partial<Users>): Promise<UserDocument | null> {
-        return User.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+    public async findById(id: string): Promise<UserType | null> {
+        return prisma.user.findUnique({
+            where: { id },
+            select: publicUserSelect,
+        });
     }
 
-    async delete(id: string): Promise<UserDocument | null> {
-        return User.findByIdAndDelete(id);
+    public async findByEmail(email: string): Promise<UserType | null> {
+        return prisma.user.findFirst({
+            where: { email },
+            select: publicUserSelect,
+        });
+    }
+
+    public async findAuthByEmail(email: string): Promise<UserAuthType | null> {
+        return prisma.user.findFirst({
+            where: { email },
+            select: {
+                ...publicUserSelect,
+                password: true,
+            },
+        });
+    }
+
+    public async update(id: string, data: UpdateUserInput): Promise<UserType | null> {
+        const existing = await this.findById(id);
+        if (!existing) return null;
+
+        const previousMongoUser = await User.findOne({ pgId: id });
+        let mongoUpdated = false;
+
+        try {
+            return await prisma.$transaction(async (tx) => {
+                const pgUser = await tx.user.update({
+                    where: { id },
+                    data,
+                    select: publicUserSelect,
+                });
+
+                await User.findOneAndUpdate({ pgId: pgUser.id }, data, {
+                    new: true,
+                    runValidators: true,
+                });
+                mongoUpdated = true;
+
+                return pgUser;
+            });
+        } catch (err) {
+            if (mongoUpdated && previousMongoUser) {
+                await User.findOneAndUpdate(
+                    { pgId: id },
+                    {
+                        username: previousMongoUser.username,
+                        email: previousMongoUser.email,
+                    },
+                ).catch(console.error);
+            }
+            throw err;
+        }
+    }
+
+    public async delete(id: string): Promise<UserType | null> {
+        return prisma.$transaction(async (tx) => {
+            const existing = await tx.user.findUnique({
+                where: { id },
+                select: { id: true },
+            });
+            if (!existing) return null;
+
+            const deleted = await tx.user.delete({
+                where: { id },
+                select: publicUserSelect,
+            });
+
+            await User.findOneAndDelete({ pgId: id });
+            return deleted;
+        });
     }
 }
 

@@ -1,0 +1,41 @@
+import User from "@/model/user.model";
+
+export interface UserType {
+    id: string;
+    username: string;
+    email: string;
+}
+
+export interface UserAuthType extends UserType {
+    password: string;
+}
+
+export interface CreateUserInput {
+    username: string;
+    email: string;
+    password: string;
+}
+
+export interface UpdateUserInput {
+    username?: string;
+    email?: string;
+}
+
+export interface IUserRepository {
+    create(data: CreateUserInput): Promise<UserType>;
+    findById(id: string): Promise<UserType | null>;
+    findByEmail(email: string): Promise<UserType | null>;
+    findAuthByEmail(email: string): Promise<UserAuthType>;
+    update(id: string, data: UpdateUserInput): Promise<UserType | null>;
+    delete(id: string): Promise<UserType | null>;
+}
+
+const publicUserSelect = {
+    id: true,
+    username: true,
+    email: true,
+} as const;
+
+class UserRepository implements IUserRepository {}
+
+export default UserRepository;
