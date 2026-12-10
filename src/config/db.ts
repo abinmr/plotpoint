@@ -5,6 +5,7 @@ import { prisma } from "./prisma";
 async function connectDbs() {
     try {
         await prisma.$connect();
+        console.log("PostgreSQL successfully connected");
         const response = await mongoose.connect(env.MONGODB_URI);
         console.log(`Mongodb successfully connected to ${response.connection.name} DB`);
     } catch (err) {

@@ -13,16 +13,17 @@ datasource db {
 }
 
 model User {
-    id       String @id @default(uuid())
-    username String
-    email    String @unique
-    password String
+    id        String  @id @default(uuid())
+    username  String
+    email     String  @unique
+    password  String
+    isBlocked Boolean @default(false)
 }
 
 model Movie {
-    id          String @id @default(uuid())
-    title       String @unique
+    id          String   @id @default(uuid())
+    title       String   @unique
     description String
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
 }

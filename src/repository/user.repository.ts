@@ -7,8 +7,13 @@ export interface UserType {
     email: string;
 }
 
+export interface AdminUserType extends UserType {
+    isBlocked: boolean;
+}
+
 export interface UserAuthType extends UserType {
     password: string;
+    isBlocked: boolean;
 }
 
 export interface CreateUserInput {
@@ -20,6 +25,7 @@ export interface CreateUserInput {
 export interface UpdateUserInput {
     username?: string;
     email?: string;
+    isBlocked?: boolean;
 }
 
 export interface IUserRepository {
@@ -27,6 +33,8 @@ export interface IUserRepository {
     findById(id: string): Promise<UserType | null>;
     findByEmail(email: string): Promise<UserType | null>;
     findAuthByEmail(email: string): Promise<UserAuthType | null>;
+    findAllForAdmin(): Promise<AdminUserType[]>;
+    findByIdForAdmin(id: string): Promise<AdminUserType | null>;
     update(id: string, data: UpdateUserInput): Promise<UserType | null>;
     delete(id: string): Promise<UserType | null>;
 }
@@ -35,6 +43,11 @@ const publicUserSelect = {
     id: true,
     username: true,
     email: true,
+} as const;
+
+const adminUserSelect = {
+    ...publicUserSelect,
+    isBlocked: true,
 } as const;
 
 class UserRepository implements IUserRepository {
@@ -74,19 +87,33 @@ class UserRepository implements IUserRepository {
     }
 
     public async findByEmail(email: string): Promise<UserType | null> {
-        return prisma.user.findFirst({
+        return prisma.user.findUnique({
             where: { email },
             select: publicUserSelect,
         });
     }
 
     public async findAuthByEmail(email: string): Promise<UserAuthType | null> {
-        return prisma.user.findFirst({
+        return prisma.user.findUnique({
             where: { email },
             select: {
                 ...publicUserSelect,
                 password: true,
+                isBlocked: true,
             },
+        });
+    }
+
+    public async findAllForAdmin(): Promise<AdminUserType[]> {
+        return prisma.user.findMany({
+            select: adminUserSelect,
+        });
+    }
+
+    public async findByIdForAdmin(id: string): Promise<AdminUserType | null> {
+        return prisma.user.findUnique({
+            where: { id },
+            select: adminUserSelect,
         });
     }
 
@@ -120,6 +147,7 @@ class UserRepository implements IUserRepository {
                     {
                         username: previousMongoUser.username,
                         email: previousMongoUser.email,
+                        isBlocked: previousMongoUser.isBlocked,
                     },
                 ).catch(console.error);
             }
