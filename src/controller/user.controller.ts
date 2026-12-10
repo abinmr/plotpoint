@@ -1,45 +1,60 @@
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import type UserService from "@/service/user.service";
-import userSchema, { loginSchema } from "@/schema/user.schema";
-import type { Users } from "@/model/user.model";
+import userSchema, {
+    loginSchema,
+    type LoginInput,
+    type SignupInput,
+} from "@/schema/user.schema";
 import z from "zod";
 
-type LoginType = Omit<Users, "username">
-
 class UserController {
-    constructor(private readonly userService: UserService) { }
+    constructor(private readonly userService: UserService) {}
 
-    public signup = async (req: Request<{}, unknown, Users>, res: Response) => {
+    public signup = async (
+        req: Request<{}, unknown, SignupInput>,
+        res: Response,
+        next: NextFunction,
+    ) => {
         try {
-            const parsedResult = userSchema.safeParse(req.body)
+            const parsedResult = userSchema.safeParse(req.body);
             if (!parsedResult.success) {
-                return res.status(409).json({ success: false, errors: z.flattenError(parsedResult.error).formErrors });
-            }
-            const user = await this.userService.getByEmail(req.body.email);
-            if (user) {
-                return res.status(409).json({ success: false, error: "user already exists" });
+                return res.status(400).json({
+                    success: false,
+                    errors: z.flattenError(parsedResult.error).fieldErrors,
+                });
             }
 
             const newUser = await this.userService.signup(parsedResult.data);
-            return res.status(201).json({ success: true, message: "user created successfully", user: newUser })
+            return res.status(201).json({
+                success: true,
+                message: "user created successfully",
+                user: newUser,
+            });
         } catch (err) {
-            console.error(err);
+            next(err);
         }
-    }
+    };
 
-    public login = async (req: Request<{}, unknown, LoginType>, res: Response) => {
+    public login = async (
+        req: Request<{}, unknown, LoginInput>,
+        res: Response,
+        next: NextFunction,
+    ) => {
         try {
             const parsedResult = loginSchema.safeParse(req.body);
             if (!parsedResult.success) {
-                return res.status(408).json({ success: false, error: z.flattenError(parsedResult.error).fieldErrors })
+                return res.status(400).json({
+                    success: false,
+                    errors: z.flattenError(parsedResult.error).fieldErrors,
+                });
             }
 
-            const token = await this.userService.login(req.body);
-            return res.status(200).json({ success: true, token })
+            const result = await this.userService.login(parsedResult.data);
+            return res.status(200).json({ success: true, ...result });
         } catch (err) {
-            console.error(err);
+            next(err);
         }
-    }
+    };
 }
 
 export default UserController;
