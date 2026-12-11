@@ -18,6 +18,15 @@ class BlogService {
         return user;
     }
 
+    public async findAllBlog() {
+        const blogs = await this.blogService.findAll();
+        if (!blogs) {
+            throw new Error("Failed to fetch blogs");
+        }
+
+        return blogs;
+    }
+
     public async findByTitle(title: string) {
         const blog = await this.blogService.findByTitle(title);
         if (!blog) {
