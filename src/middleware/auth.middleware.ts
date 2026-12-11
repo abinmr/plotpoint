@@ -1,0 +1,32 @@
+import jwt, { type JwtPayload } from "jsonwebtoken";
+import Status from "@/constants/status";
+import type { Request, Response, NextFunction } from "express";
+import env from "@/config/env";
+import UserRepository from "@/repository/user.repository";
+import UserService from "@/service/user.service";
+
+interface CustomJwt extends JwtPayload {
+    userId: string;
+    email: string;
+}
+
+const userRepository = new UserRepository();
+const userService = new UserService(userRepository);
+
+export default async function authenticateUser(req: Request, res: Response, next: NextFunction) {
+    const token = req.cookies?.token as string;
+
+    if (!token) {
+        return res.status(Status.unauthorized).json({ success: false, message: "Unauthorized: No token provided" });
+    }
+
+    const decoded = jwt.verify(token, env.JWT_SECRET) as CustomJwt;
+    try {
+        const user = await userService.getById(decoded.userId);
+        req.userId = user.id;
+        next();
+    } catch (err) {
+        console.error(err);
+        return res.status(Status.notFound).json({ success: false, message: "user not found" });
+    }
+}
