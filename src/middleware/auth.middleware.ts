@@ -14,7 +14,7 @@ const userRepository = new UserRepository();
 const userService = new UserService(userRepository);
 
 export default async function authenticateUser(req: Request, res: Response, next: NextFunction) {
-    const token = req.cookies?.token as string;
+    const token = req.cookies?.token || req.headers.authorization?.split(" ")[1];
 
     if (!token) {
         return res.status(Status.unauthorized).json({ success: false, message: "Unauthorized: No token provided" });
@@ -22,7 +22,10 @@ export default async function authenticateUser(req: Request, res: Response, next
 
     const decoded = jwt.verify(token, env.JWT_SECRET) as CustomJwt;
     try {
-        const user = await userService.getById(decoded.userId);
+        const user = await userService.getByIdForAdmin(decoded.userId);
+        if (user.isBlocked) {
+            return res.status(Status.forbidden).json({ success: false, message: "Your account has been blocked" });
+        }
         req.userId = user.id;
         next();
     } catch (err) {

@@ -16,7 +16,7 @@ router.post("/blog", blogController.create);
 
 router.get("/blog/:id", blogController.getBlog);
 
-router.put("/blog", blogController.updateBlog);
+router.put("/blog/:id", blogController.updateBlog);
 
 router.delete("/blog/:id", blogController.deleteBlog);
 
