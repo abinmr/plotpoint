@@ -10,14 +10,14 @@ const blogRepository = new BlogRepository();
 const blogService = new BlogService(blogRepository);
 const blogController = new BlogController(blogService);
 
-router.use(authenticateUser);
+router.post("/blog", authenticateUser, blogController.create);
 
-router.post("/blog", blogController.create);
+router.get("/blog/:id", authenticateUser, blogController.getBlog);
 
-router.get("/blog/:id", blogController.getBlog);
+router.get("/blog", authenticateUser, blogController.getAllBlogs);
 
-router.put("/blog/:id", blogController.updateBlog);
+router.put("/blog/:id", authenticateUser, blogController.updateBlog);
 
-router.delete("/blog/:id", blogController.deleteBlog);
+router.delete("/blog/:id", authenticateUser, blogController.deleteBlog);
 
 export default router;
