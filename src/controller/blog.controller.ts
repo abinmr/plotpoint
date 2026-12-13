@@ -33,6 +33,16 @@ class BlogController {
         }
     };
 
+    public getAllBlogs = async (req: Request, res: Response) => {
+        try {
+            const blogs = await this.blogService.findAllBlog();
+            return res.status(Status.success).json({ success: true, blogs });
+        } catch (err) {
+            console.error(err);
+            return res.status(Status.serverError).json({ success: false, message: "server error" });
+        }
+    };
+
     public getBlog = async (req: Request<{ id: string }>, res: Response) => {
         try {
             const blog = await this.blogService.findById(req.params.id);

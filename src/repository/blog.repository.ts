@@ -14,6 +14,7 @@ export type BlogInput = Pick<BlogType, "title" | "description">;
 export interface IBlogRepository {
     create(data: BlogInput): Promise<BlogType>;
     findById(id: string): Promise<BlogType | null>;
+    findAll(): Promise<BlogType[] | null>;
     findByTitle(title: string): Promise<BlogType | null>;
     update(id: string, data: Partial<BlogInput>): Promise<BlogType | null>;
     delete(id: string): Promise<BlogType | null>;
@@ -50,6 +51,10 @@ class BlogRepository implements IBlogRepository {
         return prisma.blog.findUnique({
             where: { id },
         });
+    }
+
+    public async findAll(): Promise<BlogType[] | null> {
+        return prisma.blog.findMany();
     }
 
     public async findByTitle(title: string): Promise<BlogType | null> {

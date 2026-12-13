@@ -12,11 +12,17 @@ datasource db {
     provider = "postgresql"
 }
 
+enum Role {
+    user
+    admin
+}
+
 model User {
     id        String   @id @default(uuid())
     username  String
     email     String   @unique
     password  String
+    role      Role     @default(user)
     isBlocked Boolean  @default(false)
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt

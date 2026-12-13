@@ -24,6 +24,12 @@ const userSchema = new Schema(
             required: true,
             select: false,
         },
+        role: {
+            type: String,
+            enum: ["user", "admin"],
+            default: "user",
+            required: true,
+        },
         isBlocked: {
             type: Boolean,
             required: true,
