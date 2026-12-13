@@ -1,6 +1,8 @@
 import { prisma } from "@/config/prisma";
 import User from "@/model/user.model";
 
+export type UserRole = "user" | "admin"
+
 export interface UserType {
     id: string;
     username: string;
@@ -9,11 +11,13 @@ export interface UserType {
 
 export interface AdminUserType extends UserType {
     isBlocked: boolean;
+    role: UserRole;
 }
 
 export interface UserAuthType extends UserType {
     password: string;
     isBlocked: boolean;
+    role: UserRole;
 }
 
 export interface CreateUserInput {
@@ -48,6 +52,7 @@ const publicUserSelect = {
 const adminUserSelect = {
     ...publicUserSelect,
     isBlocked: true,
+    role: true,
 } as const;
 
 class UserRepository implements IUserRepository {

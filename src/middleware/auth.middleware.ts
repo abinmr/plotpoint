@@ -28,6 +28,7 @@ export default async function authenticateUser(req: Request, res: Response, next
             return res.status(Status.forbidden).json({ success: false, message: "Your account has been blocked" });
         }
         req.userId = user.id;
+        req.userRole = user.role;
         next();
     } catch (err) {
         console.error(err);
@@ -36,4 +37,12 @@ export default async function authenticateUser(req: Request, res: Response, next
         }
         return res.status(Status.notFound).json({ success: false, message: "user not found" });
     }
+}
+
+export async function adminAuthorized(req: Request, res: Response, next: NextFunction) {
+    if (!req.userRole || req.userRole !== "admin") {
+        return res.status(Status.forbidden).json({ success: false, message: "you don't have the permission to perform this action." });
+    }
+
+    next();
 }
