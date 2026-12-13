@@ -4,6 +4,7 @@ import type { Request, Response, NextFunction } from "express";
 import env from "@/config/env";
 import UserRepository from "@/repository/user.repository";
 import UserService from "@/service/user.service";
+import { AppError } from "@/utils/app-error";
 
 interface CustomJwt extends JwtPayload {
     userId: string;
@@ -14,8 +15,10 @@ const userRepository = new UserRepository();
 const userService = new UserService(userRepository);
 
 export default async function authenticateUser(req: Request, res: Response, next: NextFunction) {
-    const token = req.cookies?.token || req.headers.authorization?.split(" ")[1];
-    console.log("This is token", token);
+    const authHeader = req.headers.authorization;
+    const token =
+        req.cookies?.token ||
+        (authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : undefined);
 
     if (!token) {
         return res.status(Status.unauthorized).json({ success: false, message: "Unauthorized: No token provided" });
@@ -31,15 +34,17 @@ export default async function authenticateUser(req: Request, res: Response, next
         req.userRole = user.role;
         next();
     } catch (err) {
-        console.error(err);
         if (err instanceof jwt.JsonWebTokenError || err instanceof jwt.TokenExpiredError) {
             return res.status(Status.unauthorized).json({ success: false, error: err.message });
         }
-        return res.status(Status.notFound).json({ success: false, message: "user not found" });
+        if (err instanceof AppError) {
+            return res.status(err.statusCode).json({ success: false, message: err.message });
+        }
+        next(err);
     }
 }
 
-export async function adminAuthorized(req: Request, res: Response, next: NextFunction) {
+export function adminAuthorized(req: Request, res: Response, next: NextFunction) {
     if (!req.userRole || req.userRole !== "admin") {
         return res.status(Status.forbidden).json({ success: false, message: "you don't have the permission to perform this action." });
     }

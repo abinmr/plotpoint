@@ -10,8 +10,8 @@ const adminRepository = new AdminRepository();
 const adminService = new AdminService(adminRepository);
 const adminController = new AdminController(adminService);
 
-router.get("/user/block/:id", authenticateUser, adminAuthorized, adminController.blockUser);
+router.patch("/user/block/:id", authenticateUser, adminAuthorized, adminController.blockUser);
 
-router.post("/user/unblock/:id", authenticateUser, adminAuthorized,adminController.unblockUser);
+router.patch("/user/unblock/:id", authenticateUser, adminAuthorized, adminController.unblockUser);
 
 export default router;
