@@ -105,6 +105,7 @@ class UserRepository implements IUserRepository {
                 ...publicUserSelect,
                 password: true,
                 isBlocked: true,
+                role: true,
             },
         });
     }
